@@ -4,6 +4,8 @@ import json
 import pprint
 from database_wrapper import Database
 
+seniority_levels = ["junior", "medior", "senior"]
+
 
 # initialisatie
 
@@ -21,11 +23,40 @@ db.connect()
 select_query = "SELECT * FROM personeelslid WHERE id = 1"
 personeelslid = db.execute_query(select_query)
 
+
+# Zet de fysieke belasting standard op het verlaagde niveau.
+fysieke_belasting = personeelslid[0]['verlaagde_fysieke_belasting']
+
+# Als er geen verlaagde fysieke belasting is, bepaal deze op basis van leeftijd.
+if not fysieke_belasting:
+    if personeelslid[0]['leeftijd'] <= 24:
+        fysieke_belasting = 10
+    elif personeelslid[0]['leeftijd'] <= 40:
+        fysieke_belasting = 30
+    elif personeelslid[0]['leeftijd'] >= 51:
+        fysieke_belasting = 20
+
+# Bepaal de bevoegdheid levels die het personeelslid heeft
+bevoegdheid_level = None
+if personeelslid[0]['bevoegdheid'].lower() in seniority_levels:
+    bevoegdheid_level = seniority_levels.index(personeelslid[0]['bevoegdheid'].lower()) + 1
+
+    
+
+select_query_two = f"SELECT * FROM onderhoudstaak WHERE beroepstype = '{personeelslid[0]['beroepstype']}' AND fysieke_belasting <= {fysieke_belasting} "
+
+for level in range(bevoegdheid_level):
+    select_query_two += f"AND bevoegdheid = '{seniority_levels[level]}' "
+
+onderhoudstaken = db.execute_query(select_query_two)
+
 # altijd verbinding sluiten met de database als je klaar bent
 db.close()
 
-pprint.pp(personeelslid) # print de resultaten van de query op een overzichtelijke manier
-print(personeelslid[0]['naam']) # voorbeeld van hoe je bij een eigenschap komt
+# pprint.pp(len(onderhoudstaken))
+# pprint.pp(onderhoudstaken) 
+#pprint.pp(personeelslid) # print de resultaten van de query op een overzichtelijke manier
+# print(personeelslid[0]['naam'])
 
 
 
@@ -47,8 +78,15 @@ db.close()
 # verzamel alle benodigde gegevens in een dictionary
 dagtakenlijst = {
     "personeelsgegevens" : {
-        "naam": personeelslid[0]['naam'] # voorbeeld van hoe je bij een eigenschap komt
-        # STAP 1: vul aan met andere benodigde eigenschappen
+        "naam": personeelslid[0]['naam'],
+        "werktijd": personeelslid[0]['werktijd'],
+        "beroepstype": personeelslid[0]['beroepstype'],
+        "bevoegdheid": personeelslid[0]['bevoegdheid'],
+        "specialist_in_attracties": personeelslid[0]['specialist_in_attracties'].split(','),
+        "pauze_opsplitsen": bool(personeelslid[0]['pauze_opsplitsen']),
+        "leeftijd": personeelslid[0]['leeftijd'],
+        "verlaagde_fysieke_belasting": personeelslid[0]['verlaagde_fysieke_belasting']
+
     },
     "weergegevens" : {
         # STAP 4: vul aan met weergegevens

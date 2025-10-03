@@ -61,7 +61,7 @@ if personeelslid[0]['bevoegdheid'].lower() in seniority_levels:
 
     
 
-select_query_two = f"SELECT * FROM onderhoudstaak WHERE beroepstype = '{personeelslid[0]['beroepstype']}' AND fysieke_belasting <= {fysieke_belasting} AND ("
+select_query_two = f"SELECT * FROM onderhoudstaak WHERE beroepstype = '{personeelslid[0]['beroepstype']}' AND fysieke_belasting <= {max_fysieke_belasting} AND ("
 
 # Zorg dat alle bevoegdheidsniveaus tot en met het niveau van het personeelslid worden meegenomen
 for level in range(bevoegdheid_level):

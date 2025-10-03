@@ -4,7 +4,7 @@ import json
 import pprint
 from database_wrapper import Database
 
-seniority_levels = ["junior", "medior", "senior"]
+seniority_levels = ["stagiair", "junior", "medior", "senior"]
 
 
 # initialisatie
@@ -20,35 +20,25 @@ db = Database(host="localhost", gebruiker="user", wachtwoord="password", databas
 db.connect()
 
 # pas deze query aan om het juiste personeelslid te selecteren
-select_query = "SELECT * FROM personeelslid WHERE id = 1"
+select_query = "SELECT * FROM personeelslid WHERE id = 2"
 personeelslid = db.execute_query(select_query)
-
 
 # Zet de fysieke belasting standard op het verlaagde niveau.
 fysieke_belasting = personeelslid[0]['verlaagde_fysieke_belasting']
 
 # Als er geen verlaagde fysieke belasting is, bepaal deze op basis van leeftijd.
 if not fysieke_belasting:
+    if personeelslid[0]['leeftijd'] < 15:
+        exit("Personeelslid is te jong.")
     if personeelslid[0]['leeftijd'] <= 24:
         fysieke_belasting = 10
     elif personeelslid[0]['leeftijd'] <= 40:
         fysieke_belasting = 30
     elif personeelslid[0]['leeftijd'] >= 51:
         fysieke_belasting = 20
+    elif personeelslid[0]['leeftijd'] >= 150:
+        exit("Leeftijd is onrealistisch hoog.")
 
-# Bepaal de bevoegdheid levels die het personeelslid heeft
-bevoegdheid_level = None
-if personeelslid[0]['bevoegdheid'].lower() in seniority_levels:
-    bevoegdheid_level = seniority_levels.index(personeelslid[0]['bevoegdheid'].lower()) + 1
-
-    
-
-select_query_two = f"SELECT * FROM onderhoudstaak WHERE beroepstype = '{personeelslid[0]['beroepstype']}' AND fysieke_belasting <= {fysieke_belasting} "
-
-for level in range(bevoegdheid_level):
-    select_query_two += f"AND bevoegdheid = '{seniority_levels[level]}' "
-
-onderhoudstaken = db.execute_query(select_query_two)
 
 # altijd verbinding sluiten met de database als je klaar bent
 db.close()
@@ -64,9 +54,27 @@ db.close()
 # altijd verbinding openen om query's uit te voeren
 db.connect()
 
-# pas deze query aan en voeg queries toe om de juiste onderhoudstaken op te halen
-select_query = "SELECT * FROM onderhoudstaak"
-onderhoudstaken = db.execute_query(select_query)
+# Bepaal de bevoegdheid levels die het personeelslid heeft
+bevoegdheid_level = None
+if personeelslid[0]['bevoegdheid'].lower() in seniority_levels:
+    bevoegdheid_level = seniority_levels.index(personeelslid[0]['bevoegdheid'].lower()) + 1
+
+    
+
+select_query_two = f"SELECT * FROM onderhoudstaak WHERE beroepstype = '{personeelslid[0]['beroepstype']}' AND fysieke_belasting <= {fysieke_belasting} AND ("
+
+# Zorg dat alle bevoegdheidsniveaus tot en met het niveau van het personeelslid worden meegenomen
+for level in range(bevoegdheid_level):
+    print(level);
+    select_query_two += f"LOWER(bevoegdheid) = LOWER('{seniority_levels[level]}')"
+    if level < bevoegdheid_level - 1:
+        select_query_two += " OR "
+
+select_query_two += ");"
+
+onderhoudstaken = db.execute_query(select_query_two)
+
+pprint.pp(onderhoudstaken)
 
 # altijd verbinding sluiten met de database als je klaar bent
 db.close()
@@ -91,8 +99,9 @@ dagtakenlijst = {
     "weergegevens" : {
         # STAP 4: vul aan met weergegevens
     }, 
-    "dagtaken": [] # STAP 2: hier komt een lijst met alle dagtaken
-    ,
+    "dagtaken": [
+        onderhoudstaken
+    ],
     "totale_duur": 0 # STAP 3: aanpassen naar daadwerkelijke totale duur
 }
 

@@ -24,18 +24,18 @@ select_query = "SELECT * FROM personeelslid WHERE id = 2"
 personeelslid = db.execute_query(select_query)
 
 # Zet de fysieke belasting standard op het verlaagde niveau.
-fysieke_belasting = personeelslid[0]['verlaagde_fysieke_belasting']
+max_fysieke_belasting = personeelslid[0]['verlaagde_fysieke_belasting']
 
 # Als er geen verlaagde fysieke belasting is, bepaal deze op basis van leeftijd.
-if not fysieke_belasting:
+if not max_fysieke_belasting:
     if personeelslid[0]['leeftijd'] < 15:
         exit("Personeelslid is te jong.")
     if personeelslid[0]['leeftijd'] <= 24:
-        fysieke_belasting = 10
+        max_fysieke_belasting = 10
     elif personeelslid[0]['leeftijd'] <= 40:
-        fysieke_belasting = 30
+        max_fysieke_belasting = 30
     elif personeelslid[0]['leeftijd'] >= 51:
-        fysieke_belasting = 20
+        max_fysieke_belasting = 20
     elif personeelslid[0]['leeftijd'] >= 150:
         exit("Leeftijd is onrealistisch hoog.")
 

@@ -79,8 +79,8 @@ onderhoudstaken = db.execute_query(select_query_two, params)
 # altijd verbinding sluiten met de database als je klaar bent
 db.close()
 
-#pprint.pp(onderhoudstaken) # print de resultaten van de query op een overzichtelijke manier
 
+# Bepaal welke taken het personeelslid kan uitvoeren binnen de werktijd
 totale_duur = 0
 takenlijst = []
 for taak in onderhoudstaken:
@@ -88,9 +88,6 @@ for taak in onderhoudstaken:
         continue
     totale_duur += taak['duur']
     takenlijst.append(taak)
-    pprint.pp(f"Toegevoegd: {taak} (duur: {taak['duur']} min), totale duur nu {totale_duur} min")
-
-
 
 # verzamel alle benodigde gegevens in een dictionary
 dagtakenlijst = {
